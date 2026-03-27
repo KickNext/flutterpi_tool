@@ -37,6 +37,9 @@ class FakeDeviceManager implements fl.DeviceManager {
   }
 
   @override
+  void stopExtendedWirelessDeviceDiscoverers() {}
+
+  @override
   Future<List<fl.Device>> getDevicesById(
     String deviceId, {
     fl.DeviceDiscoveryFilter? filter,

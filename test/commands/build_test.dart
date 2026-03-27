@@ -5,6 +5,7 @@ import 'package:file/file.dart';
 import 'package:file/memory.dart';
 import 'package:flutterpi_tool/src/artifacts.dart';
 import 'package:flutterpi_tool/src/build_system/build_app.dart';
+import 'package:flutterpi_tool/src/cli/commands/build.dart';
 import 'package:flutterpi_tool/src/cli/flutterpi_command.dart';
 import 'package:flutterpi_tool/src/common.dart';
 import 'package:flutterpi_tool/src/executable.dart';
@@ -61,6 +62,18 @@ void main() {
     fs.file('lib/main.dart')
       ..createSync(recursive: true)
       ..writeAsStringSync('void main() {}');
+  });
+
+  test('workflow artifact build flags are exposed', () {
+    final command = BuildCommand(verboseHelp: true);
+
+    expect(command.argParser.options, contains('github-artifacts-repo'));
+    expect(command.argParser.options, contains('github-artifacts-runid'));
+    expect(
+      command.argParser.options,
+      contains('github-artifacts-engine-version'),
+    );
+    expect(command.argParser.options, contains('github-artifacts-auth-token'));
   });
 
   test('simple dart defines work', () async {

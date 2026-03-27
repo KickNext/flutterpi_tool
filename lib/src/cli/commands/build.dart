@@ -36,6 +36,35 @@ class BuildCommand extends FlutterpiCommand {
     // add --dart-define, --dart-define-from-file options
     usesDartDefineOption();
     usesTargetOption();
+    argParser
+      ..addOption(
+        'github-artifacts-repo',
+        help:
+            'Use engine artifacts from a specific GitHub repo instead of the default release source.',
+        valueHelp: 'owner/name',
+        hide: !verboseHelp,
+      )
+      ..addOption(
+        'github-artifacts-runid',
+        help:
+            'Use engine artifacts from a specific GitHub Actions workflow run instead of published releases.',
+        valueHelp: 'run id',
+        hide: !verboseHelp,
+      )
+      ..addOption(
+        'github-artifacts-engine-version',
+        help:
+            'Only use the workflow artifacts when the current Flutter engine revision matches this hash.',
+        valueHelp: 'engine hash',
+        hide: !verboseHelp,
+      )
+      ..addOption(
+        'github-artifacts-auth-token',
+        help:
+            'GitHub token used to authenticate workflow artifact downloads when required.',
+        valueHelp: 'token',
+        hide: !verboseHelp,
+      );
     usesLocalFlutterpiExecutableArg(verboseHelp: verboseHelp);
     usesFilesystemLayoutArg(verboseHelp: verboseHelp);
 
@@ -117,6 +146,13 @@ class BuildCommand extends FlutterpiCommand {
     };
   }
 
+  bool get hasCustomArtifactSource {
+    return stringArg('github-artifacts-repo') != null ||
+        stringArg('github-artifacts-runid') != null ||
+        stringArg('github-artifacts-engine-version') != null ||
+        stringArg('github-artifacts-auth-token') != null;
+  }
+
   @override
   Future<FlutterCommandResult> runCommand() async {
     final buildMode = getBuildMode();
@@ -144,8 +180,20 @@ class BuildCommand extends FlutterpiCommand {
       targetPlatform = targetPlatform.genericVariant;
     }
 
+    final cache = hasCustomArtifactSource
+        ? createCustomCache(
+            fs: globals.fs,
+            shutdownHooks: globals.shutdownHooks,
+            logger: globals.logger,
+            platform: globals.platform,
+            os: globals.moreOs,
+            projectFactory: globals.projectFactory,
+            processManager: globals.processManager,
+          )
+        : flutterpiCache;
+
     // update the cached flutter-pi artifacts
-    await flutterpiCache.updateAll(
+    await cache.updateAll(
       const {DevelopmentArtifact.universal},
       host: host,
       offline: false,
